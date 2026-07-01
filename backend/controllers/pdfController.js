@@ -1,0 +1,123 @@
+import PDFDocument from "pdfkit";
+import Transaction from "../models/Transaction.js";
+import User from "../models/User.js";
+import asyncHandler from "../utils/asyncHandler.js";
+import { getCurrencySymbol } from "../utils/currencySymbols.js";
+
+// @route GET /api/transactions/export/pdf
+export const exportTransactionsPDF = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id);
+  const symbol = getCurrencySymbol(user.currency || "INR");
+
+  const transactions = await Transaction.find({ userId: req.user._id })
+    .sort({ transactionDate: -1 })
+    .lean();
+
+  const totalIncome = transactions.filter(t => t.type === "income").reduce((s, t) => s + t.amount, 0);
+  const totalExpense = transactions.filter(t => t.type === "expense").reduce((s, t) => s + t.amount, 0);
+  const balance = totalIncome - totalExpense;
+
+  // Category breakdown
+  const categoryMap = {};
+  transactions.filter(t => t.type === "expense").forEach(t => {
+    categoryMap[t.category] = (categoryMap[t.category] || 0) + t.amount;
+  });
+
+  const doc = new PDFDocument({ margin: 40, size: "A4" });
+
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Disposition", `attachment; filename=financial-report-${Date.now()}.pdf`);
+  doc.pipe(res);
+
+  // ── Header ──
+  doc.rect(0, 0, doc.page.width, 80).fill("#2563eb");
+  doc.fillColor("white").fontSize(22).font("Helvetica-Bold")
+    .text("Expense Tracker", 40, 20);
+  doc.fontSize(11).font("Helvetica")
+    .text("Financial Report", 40, 48);
+  doc.fontSize(9)
+    .text(`Generated: ${new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" })}   |   User: ${user.name}`, 40, 62);
+
+  // ── Summary ──
+  doc.fillColor("#1e293b").fontSize(13).font("Helvetica-Bold")
+    .text("Summary", 40, 100);
+  doc.moveTo(40, 118).lineTo(555, 118).strokeColor("#e2e8f0").lineWidth(1).stroke();
+
+  const cards = [
+    { label: "Total Balance", value: `${symbol}${balance.toLocaleString()}`, color: "#2563eb" },
+    { label: "Total Income", value: `${symbol}${totalIncome.toLocaleString()}`, color: "#16a34a" },
+    { label: "Total Expenses", value: `${symbol}${totalExpense.toLocaleString()}`, color: "#dc2626" },
+  ];
+  cards.forEach((card, i) => {
+    const x = 40 + i * 175;
+    doc.rect(x, 125, 165, 60).fillAndStroke("#f8fafc", "#e2e8f0");
+    doc.fillColor("#64748b").fontSize(9).font("Helvetica").text(card.label, x + 10, 133);
+    doc.fillColor(card.color).fontSize(16).font("Helvetica-Bold").text(card.value, x + 10, 148);
+  });
+
+  // ── Category Breakdown ──
+  doc.fillColor("#1e293b").fontSize(13).font("Helvetica-Bold")
+    .text("Spending by Category", 40, 205);
+  doc.moveTo(40, 222).lineTo(555, 222).strokeColor("#e2e8f0").stroke();
+
+  let catY = 230;
+  doc.rect(40, catY, 515, 18).fill("#1e293b");
+  doc.fillColor("white").fontSize(9).font("Helvetica-Bold")
+    .text("Category", 50, catY + 5)
+    .text("Amount", 300, catY + 5)
+    .text("% of Total", 420, catY + 5);
+  catY += 18;
+
+  Object.entries(categoryMap).sort((a, b) => b[1] - a[1]).forEach(([cat, amt], i) => {
+    const bg = i % 2 === 0 ? "#ffffff" : "#f8fafc";
+    doc.rect(40, catY, 515, 18).fill(bg);
+    doc.fillColor("#374151").fontSize(9).font("Helvetica")
+      .text(cat, 50, catY + 5)
+      .text(`${symbol}${amt.toLocaleString()}`, 300, catY + 5)
+      .text(`${totalExpense > 0 ? Math.round((amt / totalExpense) * 100) : 0}%`, 420, catY + 5);
+    catY += 18;
+  });
+
+  // ── Transactions Table ──
+  catY += 15;
+  doc.fillColor("#1e293b").fontSize(13).font("Helvetica-Bold")
+    .text("Transactions", 40, catY);
+  catY += 18;
+  doc.moveTo(40, catY).lineTo(555, catY).strokeColor("#e2e8f0").stroke();
+  catY += 8;
+
+  doc.rect(40, catY, 515, 18).fill("#1e293b");
+  doc.fillColor("white").fontSize(8).font("Helvetica-Bold")
+    .text("Date", 50, catY + 5)
+    .text("Title", 120, catY + 5)
+    .text("Category", 290, catY + 5)
+    .text("Type", 380, catY + 5)
+    .text("Amount", 450, catY + 5);
+  catY += 18;
+
+  transactions.slice(0, 30).forEach((t, i) => {
+    if (catY > 760) {
+      doc.addPage();
+      catY = 40;
+    }
+    const bg = i % 2 === 0 ? "#ffffff" : "#f8fafc";
+    doc.rect(40, catY, 515, 18).fill(bg);
+    const amtColor = t.type === "income" ? "#16a34a" : "#dc2626";
+    const amtPrefix = t.type === "income" ? "+" : "-";
+    doc.fillColor("#374151").fontSize(8).font("Helvetica")
+      .text(new Date(t.transactionDate).toLocaleDateString("en-IN"), 50, catY + 5)
+      .text(t.title.slice(0, 22), 120, catY + 5)
+      .text(t.category, 290, catY + 5)
+      .text(t.type.charAt(0).toUpperCase() + t.type.slice(1), 380, catY + 5);
+    doc.fillColor(amtColor).font("Helvetica-Bold")
+      .text(`${amtPrefix}${symbol}${t.amount.toLocaleString()}`, 450, catY + 5);
+    catY += 18;
+  });
+
+  // ── Footer ──
+  doc.moveTo(40, 800).lineTo(555, 800).strokeColor("#e2e8f0").stroke();
+  doc.fillColor("#94a3b8").fontSize(8).font("Helvetica")
+    .text("Generated by Expense Tracker • Confidential", 40, 808, { align: "center" });
+
+  doc.end();
+});
