@@ -363,7 +363,7 @@ const Home = () => {
 
         {/* Footer */}
         <footer className="border-t border-white/8 py-5 text-center text-xs text-gray-600">
-          Built with React · Node.js · MongoDB · Three.js
+         . Track smater . Save better . Achieve your financial goals .
         </footer>
       </div>
     </div>
