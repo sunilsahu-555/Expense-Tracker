@@ -31,7 +31,7 @@ I wanted to build something practical that covered the full stack — not just a
 
 **Backend** — Node.js, Express.js, MongoDB Atlas, Mongoose, JWT, bcryptjs
 
-**Other** — Resend (OTP & budget alert emails), node-cron (recurring transactions), PDFKit (PDF reports)
+**Other** — Nodemailer (OTP & budget alert emails), node-cron (recurring transactions), PDFKit (PDF reports)
 
 ---
 
