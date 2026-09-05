@@ -2,24 +2,21 @@
 @tailwind components;
 @tailwind utilities;
 
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
 html {
   scroll-behavior: smooth;
 }
 
-/* Smooth color transitions when toggling dark mode */
-body, .transition-theme {
-  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+body {
+  background-color: #FAFAF7;
+  color: #2A3142;
 }
 
-/* Simple shimmer animation used by loading skeletons */
 .skeleton {
-  background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 37%, #e5e7eb 63%);
+  background: linear-gradient(90deg, #EEF2F9 25%, #F5F7FB 37%, #EEF2F9 63%);
   background-size: 400% 100%;
   animation: skeleton-loading 1.4s ease infinite;
-}
-.dark .skeleton {
-  background: linear-gradient(90deg, #374151 25%, #4b5563 37%, #374151 63%);
-  background-size: 400% 100%;
 }
 @keyframes skeleton-loading {
   0% { background-position: 100% 50%; }

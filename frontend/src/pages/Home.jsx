@@ -363,7 +363,7 @@ const Home = () => {
 
         {/* Footer */}
         <footer className="border-t border-white/8 py-5 text-center text-xs text-gray-600">
-         . Track smater . Save better . Achieve your financial goals .
+         © 2026 Sunil Sahu. All Rights Reserved.
         </footer>
       </div>
     </div>
