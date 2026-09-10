@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 import api from "../api/axios.js";
 import toast from "react-hot-toast";
 import { CURRENCIES } from "../utils/currency.js";
+import { compressImage } from "../utils/compressImage.js";
 
 // Confirmation popup when user tries to change currency
 const CurrencyConfirmModal = ({ fromCurrency, toCurrency, onConfirm, onCancel }) => {
@@ -118,21 +119,20 @@ const Profile = () => {
     }
   };
 
-  const handleImageChange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        const { data } = await api.put("/auth/profile", { profileImage: reader.result });
-        updateUser(data.data);
-        toast.success("Profile picture updated");
-      } catch {
-        toast.error("Failed to update picture");
-      }
-    };
-    reader.readAsDataURL(file);
-  };
+  const handleImageChange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  try {
+    const compressedImage = await compressImage(file);
+
+    const { data } = await api.put("/auth/profile", { profileImage: compressedImage });
+    updateUser(data.data);
+    toast.success("Profile picture updated");
+  } catch (err) {
+    toast.error(err.response?.data?.message || "Failed to update picture");
+  }
+};
 
   const handleRemovePhoto = async () => {
     try {

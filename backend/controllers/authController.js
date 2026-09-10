@@ -78,7 +78,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
     }
     // Limit image size to 5MB (base64 ~1.37x original size)
     const base64Size = req.body.profileImage.length * 0.75;
-    if (base64Size > 5 * 1024 * 1024) {
+    if (base64Size > 800 * 1024) {
       res.status(400);
       throw new Error("Image too large. Maximum size is 5MB.");
     }
