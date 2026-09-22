@@ -19,7 +19,6 @@ dotenv.config();
 connectDB();
 
 const app = express();
-app.set("trust proxy", 1); //test it
 
 app.use(helmet());
 app.use(cors({

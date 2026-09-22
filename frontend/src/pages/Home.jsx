@@ -348,7 +348,7 @@ const Home = () => {
               { label: "Analytics Charts", icon: "🥧" },
               { label: "Budget Alerts", icon: "🔔" },
               { label: "CSV Export", icon: "📥" },
-              { label: "Dark Mode", icon: "🌙" },
+              { label: "Secure Login", icon: "🔒" },
             ].map(({ label, icon }) => (
               <div
                 key={label}
